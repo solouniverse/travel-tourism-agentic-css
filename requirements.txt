@@ -1,10 +1,20 @@
+# Agent workflow orchestration
 langgraph>=1,<2
+# OpenAI model integration for LangChain
 langchain-openai>=1,<2
+# Anthropic model integration for LangChain
 langchain-anthropic>=1,<2
+# Web API framework
 fastapi>=0.115,<1
+# ASGI server for running the FastAPI app
 uvicorn>=0.30,<1
+# HTML templating
 jinja2>=3.1,<4
+# Load environment variables from .env
 python-dotenv>=1,<2
+# HTTP requests to external services
 requests>=2.32,<3
+# LLM input/output guardrails
 nemoguardrails>=0.24.1,<0.26
+# Pinecone vector database client
 pinecone>=7,<9
