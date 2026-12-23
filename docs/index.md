@@ -8,4 +8,4 @@ Browse the project guides and implementation notes:
 - [Implementation order](Travel-Support-AI-Implementation-Order.md)
 - [Per-file specifications](specs/README.md)
 
-The navigation menu also lists the Markdown documents in the `docs/` folder, including the individual specifications. The reusable Rattle agent skill is maintained in the repository's top-level `skills/` directory and linked from the root README.
+The navigation menu also lists the Markdown documents in the `docs/` folder, including the individual specifications.

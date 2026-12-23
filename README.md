@@ -86,16 +86,6 @@ docs/                  Architecture diagram, documentation and per-file specs
 
 More detail is in [docs/Travel-Support-AI-Documentation.md](docs/Travel-Support-AI-Documentation.md) and [docs/specs/](docs/specs/README.md).
 
-### Formal verification with Anthropic Rattle (experimental)
-
-Rattle is not currently integrated into this project. It cannot directly prove the existing Python application or its LLM outputs; any future prototype must define and verify a small deterministic component and clearly state the boundary of its proof.
-
-The upstream Rattle compiler currently supports **x86-64 Linux with AVX2**, not macOS. Building it from source requires the Rattle and AnTT toolchains, **Bazelisk** (as `bazel`), **Rust/rustup and Cargo**, **GCC**, **Bash 4.4+**, **GNU coreutils 8.31+**, and network access. Upstream estimates about **16 GiB RAM and 10 GB disk** to get started; a source build can take **4–6 hours** and requires **32 GiB RAM**.
-
-Rattle is a research preview, is not security-audited, and its maintainers advise against production use or verifying untrusted/malicious code. See the [official Rattle repository](https://github.com/anthropics/rattle), its [build requirements](https://github.com/anthropics/rattle/blob/main/rattle/README.md#getting-started), and [security considerations](https://github.com/anthropics/rattle#security-considerations) before attempting a prototype.
-
-The reusable agent instructions for future Rattle work are in [skills/rattle-formal-verification/SKILL.md](skills/rattle-formal-verification/SKILL.md). The skill follows the Agent Skills format and can be adapted for compatible agent tools; Git history tracks its revisions.
-
 ### Build and browse the docs site
 
 Install **uv** first if it is not already installed:
