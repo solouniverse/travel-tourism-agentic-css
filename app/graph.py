@@ -1,3 +1,11 @@
+"""LangGraph workflow: state, graph wiring and post-run handling.
+
+The graph is ``supervisor -> (support | booking | research) -> response``, or
+``supervisor -> approval`` for sensitive requests. ``finish`` turns a graph
+result into the API response: it handles pending approvals, runs the output
+guardrail and saves the turn to memory.
+"""
+
 from typing import TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -20,6 +28,14 @@ from app.services.safety import allowed
 
 
 class State(TypedDict, total=False):
+    """Shared state passed between graph nodes. Every key is optional.
+
+    ``question`` and ``memory`` are inputs; ``route`` and ``reason`` come from
+    the supervisor; ``query``, ``results``, ``context`` and ``error`` from the
+    specialist nodes; ``answer``, ``usage`` and ``comparison`` from the
+    response node. ``compare`` asks for the full-text comparison.
+    """
+
     question: str
     route: str
     reason: str
@@ -36,6 +52,13 @@ class State(TypedDict, total=False):
 
 
 def build_graph():
+    """Build and compile the workflow graph.
+
+    The supervisor's ``route`` selects the next node. Support, booking and
+    research all lead to the response node; approval ends the run directly.
+    An in-memory checkpointer keeps each thread's state so an interrupted
+    approval can be resumed. That state is lost when the process restarts.
+    """
     g = StateGraph(State)
     for name, func in [
         ("supervisor", supervisor),
@@ -61,10 +84,21 @@ def build_graph():
 
 @lru_cache(maxsize=1)
 def workflow():
+    """Return the compiled graph, built once and reused for every request."""
     return build_graph()
 
 
 async def finish(result, sid, question):
+    """Turn a graph result into the response sent to the browser.
+
+    If the graph stopped at the approval interrupt, a one-time approval token
+    is stored in ``pending`` for the session and returned with the approval
+    notice. Otherwise the answer is checked by the output guardrail and blocked
+    if it fails. The two fixed approval messages skip that check because they
+    are not generated text. A comparison answer that fails the check is
+    dropped. Finally the turn is saved to memory; a failed save is logged and
+    reported as ``memory_status: unavailable`` without failing the request.
+    """
     if result.get("__interrupt__"):
         token = secrets.token_urlsafe(24)
         pending[sid] = (token, question)

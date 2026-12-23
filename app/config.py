@@ -1,3 +1,8 @@
+"""Application configuration.
+
+Loads ``.env`` from the repository root and builds the shared chat model.
+"""
+
 from pathlib import Path
 from dotenv import load_dotenv
 import os
@@ -10,6 +15,12 @@ load_dotenv(ROOT / ".env")
 
 @lru_cache(maxsize=1)
 def get_llm() -> ChatOpenAI:
+    """Return the chat model used by every agent, created once and cached.
+
+    Configured from ``OPENAI_API_KEY``, ``OPENAI_MODEL`` (default
+    ``gpt-4o-mini``), ``OPENAI_TEMPERATURE``, ``OPENAI_MAX_TOKENS``,
+    ``OPENAI_TIMEOUT`` and ``OPENAI_MAX_RETRIES``.
+    """
     return ChatOpenAI(
         model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         temperature=float(os.getenv("OPENAI_TEMPERATURE", 0)),

@@ -1,3 +1,9 @@
+"""FastAPI application: chat page, chat endpoint and approval endpoint.
+
+Sessions are identified by an HTTP-only cookie and held in memory, as are the
+per-session locks and pending approvals, so all of them are lost on restart.
+"""
+
 import secrets
 import asyncio
 from contextlib import asynccontextmanager
@@ -19,6 +25,7 @@ locks = {}
 
 
 def session(request):
+    """Return the caller's session id, or raise 401 if the cookie is unknown."""
     sid = request.cookies.get("travel_session")
     if sid not in sessions:
         raise HTTPException(401, "Reload the application to start a session.")
@@ -26,17 +33,22 @@ def session(request):
 
 
 class ChatRequest(BaseModel):
+    """Body of ``POST /api/chat``: the question and the comparison switch."""
+
     question: str = Field(min_length=1, max_length=4000)
     compare: bool = False
 
 
 class ApprovalRequest(BaseModel):
+    """Body of ``POST /api/approve``: a strict boolean decision and its token."""
+
     approved: StrictBool
     approval_id: str
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Connect to Pinecone at startup, creating the memory index if needed."""
     await asyncio.to_thread(clients)
     yield
 
@@ -48,6 +60,7 @@ templates = Jinja2Templates(directory=ROOT / "app/templates")
 
 @app.get("/")
 def home(request: Request):
+    """Serve the chat page and start a session cookie if there is none."""
     response = templates.TemplateResponse(request=request, name="index.html")
     if request.cookies.get("travel_session") not in sessions:
         sid = secrets.token_urlsafe(32)
@@ -58,6 +71,13 @@ def home(request: Request):
 
 @app.post("/api/chat")
 async def chat(body: ChatRequest, request: Request):
+    """Answer one chat message.
+
+    Requests are handled one at a time per session. A session with a pending
+    approval gets 409 until it is resolved. The question is checked by the
+    input guardrail, related past turns are recalled from memory, the graph is
+    run, and ``finish`` builds the response. Any failure returns 502.
+    """
     sid = session(request)
     async with locks.setdefault(sid, asyncio.Lock()):
         if sid in pending:
@@ -96,6 +116,12 @@ async def chat(body: ChatRequest, request: Request):
 
 @app.post("/api/approve")
 async def approve(body: ApprovalRequest, request: Request):
+    """Resume a paused approval with the human's decision.
+
+    The ``approval_id`` must match the token issued for this session, otherwise
+    409 is returned. The graph resumes from its checkpoint with the decision,
+    and the pending approval is cleared once it completes.
+    """
     sid = session(request)
     async with locks.setdefault(sid, asyncio.Lock()):
         if sid not in pending or pending[sid][0] != body.approval_id:
