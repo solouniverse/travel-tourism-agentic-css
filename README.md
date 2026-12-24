@@ -124,7 +124,7 @@ Open <http://127.0.0.1:8000>. MkDocs creates navigation from the `docs/` folder 
 
 ## Setup
 
-You need Python 3.12 or later and API keys for OpenAI, Ateve and Pinecone.
+You need Python 3.12 or later and API keys for Anthropic, OpenAI, Ateve and Pinecone.
 
 ```bash
 git clone <repository-url>
@@ -137,6 +137,7 @@ pip install -r requirements.txt
 Create a `.env` file in the repository root:
 
 ```
+ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 ATEVE_API_KEY=
 PINECONE_API_KEY=
@@ -146,12 +147,13 @@ Optional settings and their defaults:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENAI_MODEL` | `gpt-4o-mini` | Chat model used by every agent |
-| `OPENAI_TEMPERATURE` | `0` | Sampling temperature |
-| `OPENAI_MAX_TOKENS` | `1000` | Maximum answer length |
-| `OPENAI_TIMEOUT` | `60` | Request timeout in seconds |
-| `OPENAI_MAX_RETRIES` | `1` | Retries on transient failures |
-| `ATEVE_BASE_URL` | `https://api.ateve.com` | Ateve API host |
+| `ANTHROPIC_MODEL_MAIN` | `claude-sonnet-5-5` | Main response model |
+| `ANTHROPIC_MODEL_FAST` | `claude-haiku-5-5` | Fast routing model |
+| `ANTHROPIC_MODEL_DEEP` | `claude-opus-5-5` | Reserved deep-reasoning model |
+| `ANTHROPIC_TIMEOUT_SECONDS` | `60` | Anthropic request timeout |
+| `ANTHROPIC_MAX_RETRIES` | `1` | Anthropic retry count |
+| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Pinecone embedding model |
+| `ATEVE_BASE_URL` | `https://api.ateve.ai` | Ateve API host |
 | `ATEVE_API_VERSION` | `v1` | Ateve API version |
 | `PINECONE_INDEX_NAME` | `travel-support-memory` | Memory index, created if missing |
 | `PINECONE_CLOUD` | `aws` | Cloud for a new index |
@@ -192,10 +194,43 @@ curl -b cookies.txt -H "Content-Type: application/json" \
   http://127.0.0.1:8000/api/chat
 ```
 
+## AWS CI/CD
+
+The GitHub Actions workflow in `.github/workflows/cicd.yml` runs tests and builds the Docker image on pull requests. A push to `main` uses GitHub OIDC to publish a commit-tagged image to Amazon ECR, then uses AWS Systems Manager (SSM) Run Command to make the EC2 instance pull and run that image. GitHub-hosted runners are used; no SSH key or self-hosted runner is required.
+
+Create these once in AWS:
+
+1. An ECR repository for the container image.
+2. An EC2 instance with Docker, the AWS CLI, and the SSM Agent installed, registered as an SSM managed instance, and able to reach ECR, S3, and SSM endpoints.
+3. An EC2 instance profile with `AmazonEC2ContainerRegistryReadOnly` and `AmazonSSMManagedInstanceCore`.
+4. An IAM role for GitHub Actions trusted through GitHub OIDC, with ECR push permissions and SSM `SendCommand` and `GetCommandInvocation` permissions scoped to the deployment instance.
+
+Store these as GitHub Actions repository variables:
+
+| Variable | Example |
+|---|---|
+| `AWS_ROLE_ARN` | `arn:aws:iam::123456789012:role/github-ec2-deployer` |
+| `AWS_REGION` | `us-east-1` |
+| `ECR_REPOSITORY` | `travel-tourism-agentic-css` |
+| `EC2_INSTANCE_ID` | `i-0123456789abcdef0` |
+
+On the EC2 instance, create `/etc/travel-support/app.env` readable by the SSM-run deployment and containing:
+
+- `ANTHROPIC_API_KEY`, `ATEVE_API_KEY`, `OPENAI_API_KEY`, and `PINECONE_API_KEY`.
+- Optional app settings such as `ATEVE_BASE_URL`, `PINECONE_INDEX_NAME`, `PINECONE_CLOUD`, and `PINECONE_REGION`.
+
+Keep this file out of the image and source repository. Allow inbound TCP port `8000` only from the intended load balancer or clients in the EC2 security group.
+
+Use an OIDC subject restricted to this repository, for example `repo:solouniverse/travel-tourism-agentic-css:ref:refs/heads/main`, rather than granting a broad GitHub Actions trust relationship.
+
+### Alternative: self-hosted GitHub runner on EC2
+
+`.github/workflows/cicd-github-runner.yml` is a manual-only alternative to the SSM deployment above. It runs tests and publishes the commit-tagged image from GitHub-hosted runners, then deploys locally on an EC2-hosted runner labeled `ec2-deploy`. Run it from the `main` branch in the Actions tab; the manual-only trigger avoids deploying twice when the regular workflow runs.
+
+Install and register the GitHub Actions runner on the EC2 instance, configure its custom `ec2-deploy` label, and run it as a dedicated non-root user with Docker access. Attach an instance profile with ECR pull permissions. Restrict the runner group to this repository and do not use this runner for pull-request jobs. The GitHub OIDC role still needs ECR push permissions; this workflow does not require SSM permissions.
+
 ## Known gaps
 
-- `.env.example`, the specs in `docs/specs/` and `tests/test_config.py` describe an Anthropic-based configuration that `app/config.py` does not implement yet. The code reads the `OPENAI_*` variables listed above, and `pytest` currently fails at import.
-- `.env.example` and the tests use `https://api.ateve.ai` as the Ateve host, while the code defaults to `https://api.ateve.com`. Set `ATEVE_BASE_URL` explicitly.
 - The Ateve request sends the key `hightlight`, which looks like a misspelling, so highlights may not be returned.
 - Sessions, pending approvals and graph checkpoints are held in memory and are lost on restart.
 - There is no user authentication, and no real booking system behind approvals.

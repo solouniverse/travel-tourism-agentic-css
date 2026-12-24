@@ -1,0 +1,138 @@
+name: CI/CD to AWS EC2 (self-hosted runner)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cicd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+
+jobs:
+  verify-branch:
+    name: Require main branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployment branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Run this deployment workflow from the main branch." >&2
+            exit 1
+          fi
+
+  test:
+    name: Test application
+    needs: verify-branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  publish:
+    name: Build and publish to ECR
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      registry: ${{ steps.login-ecr.outputs.registry }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate deployment configuration
+        run: |
+          if [ -z "$AWS_ROLE_ARN" ]; then
+            echo "Required GitHub Actions variable AWS_ROLE_ARN is not set" >&2
+            exit 1
+          fi
+          if [ -z "$ECR_REPOSITORY" ]; then
+            echo "Required GitHub Actions variable ECR_REPOSITORY is not set" >&2
+            exit 1
+          fi
+
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push commit image
+        env:
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+        run: |
+          docker build --tag "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+
+  deploy:
+    name: Deploy on EC2 self-hosted runner
+    needs: [verify-branch, publish]
+    runs-on: [self-hosted, linux, ec2-deploy]
+    steps:
+      - name: Validate EC2 runner
+        run: |
+          if [ ! -r /etc/travel-support/app.env ]; then
+            echo "Missing readable /etc/travel-support/app.env on the EC2 runner" >&2
+            exit 1
+          fi
+          aws --version
+          docker info >/dev/null
+
+      - name: Pull and run the published image
+        env:
+          IMAGE_REGISTRY: ${{ needs.publish.outputs.registry }}
+        run: |
+          set -euo pipefail
+          image_uri="$IMAGE_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA"
+          container_name="travel-support-ai"
+
+          aws ecr get-login-password --region "$AWS_REGION" \
+            | docker login --username AWS --password-stdin "$IMAGE_REGISTRY"
+          docker pull "$image_uri"
+
+          if docker container inspect "$container_name" >/dev/null 2>&1; then
+            docker rm --force "$container_name"
+          fi
+
+          docker run --detach \
+            --name "$container_name" \
+            --restart unless-stopped \
+            --env-file /etc/travel-support/app.env \
+            --publish 8000:8000 \
+            "$image_uri"
+
+          for attempt in $(seq 1 60); do
+            if docker exec "$container_name" python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=2)" >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          docker logs "$container_name" >&2
+          exit 1
