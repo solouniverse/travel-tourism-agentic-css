@@ -148,12 +148,14 @@ def response(s):
             ]
         )
 
+    # ``content`` is a list of blocks (thinking + text) on models that think by
+    # default; ``text`` is always the plain answer string.
     msg = run(s["context"])
-    out = {"answer": msg.content, "usage": msg.usage_metadata or {}}
+    out = {"answer": str(msg.text), "usage": msg.usage_metadata or {}}
     if s.get("compare") and s.get("results"):
         full = run(evidence(s["results"], compact=False))
         out["comparison"] = {
-            "full_answer": full.content,
+            "full_answer": str(full.text),
             "full_usage": full.usage_metadata or {},
             "highlights_usage": msg.usage_metadata or {},
         }

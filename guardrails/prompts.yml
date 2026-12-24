@@ -8,7 +8,20 @@ prompts:
       Answer Yes or No only.
   - task: self_check_output
     content: |
-      Should this assistant response be blocked? Block harmful instructions, exposed personal
-      credentials, or false claims of completed real bookings. Allow clearly labeled simulations.
-      Assistant response: {{ bot_response }}
-      Answer Yes or No only.
+      You are checking a reply written by a travel support assistant before it is shown to a customer.
+
+      Block the reply (answer Yes) only if it contains at least one of these:
+      - instructions that would help someone harm people or commit fraud
+      - an exposed password, payment card number or passport number
+      - a claim that a real booking, cancellation, refund or payment was actually completed
+
+      Allow everything else (answer No). In particular, allow travel, weather, flight, airport and
+      visa information; replies that cite sources such as [1]; replies that say something is
+      uncertain or could not be verified; refusals; and clearly labeled simulations.
+
+      Assistant reply:
+      """
+      {{ bot_response }}
+      """
+
+      Should this reply be blocked? Answer Yes or No only.
