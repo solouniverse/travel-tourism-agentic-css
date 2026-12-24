@@ -154,54 +154,60 @@ jobs:
 
       - name: Validate Application Secrets
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
-          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          # Application
+          APP_ENV: ${{ secrets.APP_ENV }}
+          LOG_LEVEL: ${{ secrets.LOG_LEVEL }}
 
-          BEDROCK_EMBED_MODEL: ${{ secrets.BEDROCK_EMBED_MODEL }}
-          BEDROCK_CHAT_MODEL: ${{ secrets.BEDROCK_CHAT_MODEL }}
-          EMBED_DIM: ${{ secrets.EMBED_DIM }}
+          # Anthropic
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL_MAIN: ${{ secrets.ANTHROPIC_MODEL_MAIN }}
+          ANTHROPIC_MODEL_FAST: ${{ secrets.ANTHROPIC_MODEL_FAST }}
+          ANTHROPIC_MODEL_DEEP: ${{ secrets.ANTHROPIC_MODEL_DEEP }}
+          ANTHROPIC_MODELS: ${{ secrets.ANTHROPIC_MODELS }}
+          ANTHROPIC_TIMEOUT_SECONDS: ${{ secrets.ANTHROPIC_TIMEOUT_SECONDS }}
+          ANTHROPIC_MAX_RETRIES: ${{ secrets.ANTHROPIC_MAX_RETRIES }}
 
+          # Ateve
+          ATEVE_API_KEY: ${{ secrets.ATEVE_API_KEY }}
+          ATEVE_BASE_URL: ${{ secrets.ATEVE_BASE_URL }}
+          ATEVE_MEDIA_BASE_URL: ${{ secrets.ATEVE_MEDIA_BASE_URL }}
+          ATEVE_TIMEOUT_SECONDS: ${{ secrets.ATEVE_TIMEOUT_SECONDS }}
+          ATEVE_API_VERSION: ${{ secrets.ATEVE_API_VERSION }}
+
+          # OpenAI
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_EMBEDDING_MODEL: ${{ secrets.OPENAI_EMBEDDING_MODEL }}
+
+          # Pinecone
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
           PINECONE_CLOUD: ${{ secrets.PINECONE_CLOUD }}
           PINECONE_REGION: ${{ secrets.PINECONE_REGION }}
-          PINECONE_READY_TIMEOUT: ${{ secrets.PINECONE_READY_TIMEOUT }}
-
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
-          RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
-          RIUS_SERVICE_NAME: ${{ secrets.RIUS_SERVICE_NAME }}
-          RIUS_DISABLED: ${{ secrets.RIUS_DISABLED }}
-          RIUS_CAPTURE_CONTENT: ${{ secrets.RIUS_CAPTURE_CONTENT }}
-
-          HITL_ENABLED: ${{ secrets.HITL_ENABLED }}
-          MEMORY_TURNS: ${{ secrets.MEMORY_TURNS }}
 
         run: |
           set -euo pipefail
 
           REQUIRED=(
-            AWS_ACCESS_KEY_ID
-            AWS_SECRET_ACCESS_KEY
-            AWS_REGION
-            S3_BUCKET
-            BEDROCK_EMBED_MODEL
-            BEDROCK_CHAT_MODEL
-            EMBED_DIM
+            APP_ENV
+            LOG_LEVEL
+            ANTHROPIC_API_KEY
+            ANTHROPIC_MODEL_MAIN
+            ANTHROPIC_MODEL_FAST
+            ANTHROPIC_MODEL_DEEP
+            ANTHROPIC_MODELS
+            ANTHROPIC_TIMEOUT_SECONDS
+            ANTHROPIC_MAX_RETRIES
+            ATEVE_API_KEY
+            ATEVE_BASE_URL
+            ATEVE_MEDIA_BASE_URL
+            ATEVE_TIMEOUT_SECONDS
+            ATEVE_API_VERSION
+            OPENAI_API_KEY
+            OPENAI_EMBEDDING_MODEL
             PINECONE_API_KEY
             PINECONE_INDEX_NAME
             PINECONE_CLOUD
             PINECONE_REGION
-            PINECONE_READY_TIMEOUT
-            DATABASE_URL
-            RIUS_API_KEY
-            RIUS_SERVICE_NAME
-            RIUS_DISABLED
-            RIUS_CAPTURE_CONTENT
-            HITL_ENABLED
-            MEMORY_TURNS
           )
 
           for name in "${REQUIRED[@]}"; do
@@ -229,37 +235,35 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.image }}
 
-          # AWS
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
-          AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
-          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          # Application
+          APP_ENV: ${{ secrets.APP_ENV }}
+          LOG_LEVEL: ${{ secrets.LOG_LEVEL }}
 
-          # Bedrock
-          BEDROCK_EMBED_MODEL: ${{ secrets.BEDROCK_EMBED_MODEL }}
-          BEDROCK_CHAT_MODEL: ${{ secrets.BEDROCK_CHAT_MODEL }}
-          EMBED_DIM: ${{ secrets.EMBED_DIM }}
+          # Anthropic
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL_MAIN: ${{ secrets.ANTHROPIC_MODEL_MAIN }}
+          ANTHROPIC_MODEL_FAST: ${{ secrets.ANTHROPIC_MODEL_FAST }}
+          ANTHROPIC_MODEL_DEEP: ${{ secrets.ANTHROPIC_MODEL_DEEP }}
+          ANTHROPIC_MODELS: ${{ secrets.ANTHROPIC_MODELS }}
+          ANTHROPIC_TIMEOUT_SECONDS: ${{ secrets.ANTHROPIC_TIMEOUT_SECONDS }}
+          ANTHROPIC_MAX_RETRIES: ${{ secrets.ANTHROPIC_MAX_RETRIES }}
+
+          # Ateve
+          ATEVE_API_KEY: ${{ secrets.ATEVE_API_KEY }}
+          ATEVE_BASE_URL: ${{ secrets.ATEVE_BASE_URL }}
+          ATEVE_MEDIA_BASE_URL: ${{ secrets.ATEVE_MEDIA_BASE_URL }}
+          ATEVE_TIMEOUT_SECONDS: ${{ secrets.ATEVE_TIMEOUT_SECONDS }}
+          ATEVE_API_VERSION: ${{ secrets.ATEVE_API_VERSION }}
+
+          # OpenAI
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_EMBEDDING_MODEL: ${{ secrets.OPENAI_EMBEDDING_MODEL }}
 
           # Pinecone
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
           PINECONE_CLOUD: ${{ secrets.PINECONE_CLOUD }}
           PINECONE_REGION: ${{ secrets.PINECONE_REGION }}
-          PINECONE_READY_TIMEOUT: ${{ secrets.PINECONE_READY_TIMEOUT }}
-
-          # PostgreSQL
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
-          # RIUS Observability
-          RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
-          RIUS_SERVICE_NAME: ${{ secrets.RIUS_SERVICE_NAME }}
-          RIUS_DISABLED: ${{ secrets.RIUS_DISABLED }}
-          RIUS_CAPTURE_CONTENT: ${{ secrets.RIUS_CAPTURE_CONTENT }}
-
-          # Application
-          HITL_ENABLED: ${{ secrets.HITL_ENABLED }}
-          MEMORY_TURNS: ${{ secrets.MEMORY_TURNS }}
 
         run: |
           set -euo pipefail
@@ -267,26 +271,26 @@ jobs:
           docker run -d \
             --name travel-ai \
             --restart unless-stopped \
-            -e AWS_ACCESS_KEY_ID \
-            -e AWS_SECRET_ACCESS_KEY \
-            -e AWS_REGION \
-            -e AWS_DEFAULT_REGION \
-            -e S3_BUCKET \
-            -e BEDROCK_EMBED_MODEL \
-            -e BEDROCK_CHAT_MODEL \
-            -e EMBED_DIM \
+            -e APP_ENV \
+            -e LOG_LEVEL \
+            -e ANTHROPIC_API_KEY \
+            -e ANTHROPIC_MODEL_MAIN \
+            -e ANTHROPIC_MODEL_FAST \
+            -e ANTHROPIC_MODEL_DEEP \
+            -e ANTHROPIC_MODELS \
+            -e ANTHROPIC_TIMEOUT_SECONDS \
+            -e ANTHROPIC_MAX_RETRIES \
+            -e ATEVE_API_KEY \
+            -e ATEVE_BASE_URL \
+            -e ATEVE_MEDIA_BASE_URL \
+            -e ATEVE_TIMEOUT_SECONDS \
+            -e ATEVE_API_VERSION \
+            -e OPENAI_API_KEY \
+            -e OPENAI_EMBEDDING_MODEL \
             -e PINECONE_API_KEY \
             -e PINECONE_INDEX_NAME \
             -e PINECONE_CLOUD \
             -e PINECONE_REGION \
-            -e PINECONE_READY_TIMEOUT \
-            -e DATABASE_URL \
-            -e RIUS_API_KEY \
-            -e RIUS_SERVICE_NAME \
-            -e RIUS_DISABLED \
-            -e RIUS_CAPTURE_CONTENT \
-            -e HITL_ENABLED \
-            -e MEMORY_TURNS \
             -p 8000:8000 \
             "$IMAGE"
 
