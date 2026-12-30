@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 from langchain_anthropic import ChatAnthropic
+from langchain_openai import OpenAIEmbeddings
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -188,6 +189,16 @@ def get_llm() -> ChatAnthropic:
     return get_main_llm()
 
 
+@lru_cache(maxsize=1)
+def get_embeddings() -> OpenAIEmbeddings:
+    """Return the embedding model named by ``OPENAI_EMBEDDING_MODEL``."""
+    settings = get_settings()
+    return OpenAIEmbeddings(
+        model=settings.openai_embedding_model,
+        api_key=settings.openai_api_key,
+    )
+
+
 def get_model(role: str) -> ChatAnthropic:
     if role == "main":
         return get_main_llm()
@@ -200,3 +211,4 @@ def reset_cache() -> None:
     get_llm.cache_clear()
     get_main_llm.cache_clear()
     get_fast_llm.cache_clear()
+    get_embeddings.cache_clear()
