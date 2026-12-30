@@ -30,7 +30,7 @@ flowchart TD
 
 1. **Session.** Opening the page sets an HTTP-only `travel_session` cookie. The API rejects requests without a known session.
 2. **Input guardrail.** The question is checked first. Prompt injection, fraud, unrelated tasks and sensitive data such as passport or card numbers are blocked before any agent runs.
-3. **Memory recall.** The four most similar past turns from this session are fetched from Pinecone and passed to the agents as untrusted context.
+3. **Memory recall.** Up to four similar past turns from this session (cosine score of 0.2 or more) are fetched from Pinecone and passed to the agents as untrusted context. If recall fails, the request continues without memory.
 4. **Supervisor.** The LLM picks one route and gives a reason:
 
    | Route | Used for | What the node does |
