@@ -20,7 +20,7 @@ This avoids running web search for every request and routes sensitive transactio
 
 ### Semantic, session-scoped memory
 
-`app/services/memory.py` embeds each question-and-answer turn with the model named by `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`) and stores it in Pinecone under the current session's namespace. On a new question, the app retrieves up to four similar turns by vector similarity (scores below 0.2 are dropped) and supplies them as prior context instead of appending the full conversation. Stored turn text is capped at 6,000 characters.
+`app/services/memory.py` embeds each question-and-answer turn with the model named by `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`) and stores it in Pinecone under the current session's namespace. On a new question, the app retrieves up to four similar turns by vector similarity (scores below 0.2 are dropped) and supplies them as prior context instead of appending the full conversation. Stored turn text is capped at 8,000 characters.
 
 Memory is passed to the model as untrusted context. Session namespaces keep retrieval scoped, but session IDs and application state are held in process memory; they are lost on server restart.
 

@@ -115,10 +115,10 @@ def recall(session, question):
 def remember(session, question, answer):
     """Store one question-and-answer turn in the session's namespace.
 
-    The text is cut to 6000 characters and saved with a UTC timestamp.
+    The text is cut to 8000 characters and saved with a UTC timestamp.
     """
     index, embed = clients()
-    text = f"User: {question}\nAssistant: {answer}"[:6000]
+    text = f"User: {question}\nAssistant: {answer}"[:8000]
     index.upsert(
         namespace=session,
         vectors=[
